@@ -1,8 +1,8 @@
 gerbil_version: "1.6.0"
-pangolin_version: "ee-1.26.0"
-traefik_version: "v3.7.17"
+pangolin_version: "ee-1.27.1"
+traefik_version: "v3.7.19"
 badger_version: "v1.8.0"
-crowdsec_traefik_version: "v1.8.1"
+crowdsec_traefik_version: "v1.8.2"
 crowdsec_version: "latest"
 crowdsec_manager_version: "latest"
 newt_enabled: true
