@@ -1,4 +1,6 @@
 - name: Validate Newt secrets
+  tags:
+    - pangolin_log_rotation
   assert:
     that:
       - newt_pangolin_endpoint | length > 0
@@ -7,6 +9,11 @@
     fail_msg: "Newt is enabled, but NEWT_PANGOLIN_ENDPOINT, NEWT_ID or NEWT_SECRET is missing from the environment."
   when: newt_enabled | bool
   no_log: true
+
+- name: Configure Pangolin log rotation
+  import_tasks: log_rotation.yml
+  tags:
+    - pangolin_log_rotation
 
 - name: Download the latest GeoLite2 Country database
   get_url:
@@ -44,12 +51,42 @@
     chdir: "{{ pangolin_compose_path }}"
 
 - name: docker-compose Pangolin
+  tags:
+    - pangolin_log_rotation
   template:
     src: docker-compose.yml.j2
     dest: "{{ pangolin_compose_path }}/docker-compose.yml"
     owner: root
     group: root
     mode: "0644"
+    validate: docker compose -f %s config --quiet
+  diff: false
+  no_log: true
+
+- name: Apply Docker logging limits without pulling or building images
+  command:
+    argv:
+      - docker
+      - compose
+      - up
+      - -d
+      - --no-build
+      - --pull
+      - never
+      - --wait
+      - --wait-timeout
+      - "180"
+  args:
+    chdir: "{{ pangolin_compose_path }}"
+  register: pangolin_logging_apply
+  changed_when: >-
+    'Created' in pangolin_logging_apply.stderr or
+    'Recreated' in pangolin_logging_apply.stderr or
+    'Started' in pangolin_logging_apply.stderr
+  when:
+    - "'pangolin_log_rotation' in ansible_run_tags"
+  tags:
+    - pangolin_log_rotation
 
 - name: traefik config
   template:

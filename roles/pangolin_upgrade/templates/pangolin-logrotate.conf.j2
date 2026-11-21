@@ -1,0 +1,10 @@
+{{ item.path | to_json }} {
+    daily
+    rotate {{ pangolin_log_rotation_count }}
+    maxsize {{ pangolin_log_rotation_max_size }}
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+}

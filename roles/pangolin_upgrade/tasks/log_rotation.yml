@@ -1,0 +1,38 @@
+- name: Validate Pangolin log rotation settings
+  assert:
+    that:
+      - pangolin_log_rotation_count | int > 0
+      - pangolin_docker_log_max_files | int > 0
+      - pangolin_log_rotation_max_size is match('^[1-9][0-9]*[kMG]$')
+      - pangolin_docker_log_max_size is match('^[1-9][0-9]*[kmg]$')
+    fail_msg: "Log rotation requires positive archive counts and valid size limits."
+
+- name: Install logrotate
+  apt:
+    name: logrotate
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Configure Traefik and CrowdSec Manager file log rotation
+  template:
+    src: pangolin-logrotate.conf.j2
+    dest: "/etc/logrotate.d/{{ item.name }}"
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/logrotate --debug %s
+  loop:
+    - name: pangolin-traefik
+      path: "{{ pangolin_traefik_path }}/logs/access.log"
+    - name: pangolin-crowdsec-manager
+      path: "{{ pangolin_compose_path }}/crowdsec-manager/logs/crowdsec-manager.log"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Enable daily log rotation
+  systemd:
+    name: logrotate.timer
+    enabled: true
+    state: started
+  when: not ansible_check_mode

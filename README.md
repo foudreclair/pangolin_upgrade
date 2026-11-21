@@ -179,6 +179,62 @@ Le rôle vérifie que ces valeurs existent lorsque `newt_enabled` vaut `true`.
 
 ---
 
+## Rotation des logs
+
+Le rôle configure trois rotations indépendantes des durées de conservation
+des journaux HTTP dans Pangolin et des alertes dans CrowdSec Manager :
+
+- accès Traefik : `/etc/logrotate.d/pangolin-traefik` ;
+- fichier applicatif Manager : `/etc/logrotate.d/pangolin-crowdsec-manager` ;
+- sorties Docker : pilote `json-file`, limité par défaut à trois fichiers de
+  10 Mo pour chacun des services de la stack.
+
+Les deux fichiers applicatifs sont contrôlés quotidiennement par
+`logrotate.timer`, avec sept archives et compression différée. La directive
+`maxsize 100M` est évaluée lors de ce contrôle : ce n'est pas une limite stricte
+entre deux exécutions. `copytruncate` conserve le fichier ouvert par les
+services, sans redémarrage ni signal ; quelques lignes peuvent être perdues
+pendant la copie et la troncature. Les archives les plus anciennes sont
+supprimées lorsque la limite de conservation est atteinte.
+
+Variables disponibles dans les defaults du rôle :
+
+```yaml
+pangolin_log_rotation_count: 7
+pangolin_log_rotation_max_size: "100M"
+pangolin_docker_log_max_size: "10m"
+pangolin_docker_log_max_files: 3
+```
+
+Pour déployer uniquement ces rotations :
+
+```bash
+./run-pangolin.sh --tags pangolin_log_rotation
+```
+
+Ce déploiement valide puis sauvegarde le Compose précédent et exécute
+`docker compose up --wait` sans téléchargement ni construction d'images.
+L'application des limites Docker recrée les conteneurs concernés et provoque
+une courte coupure ; les volumes persistants sont conservés. Le niveau de
+logs `info` et les durées de conservation des bases de données ne changent pas.
+Une nouvelle exécution sans changement laisse les conteneurs en place.
+
+La première rotation des fichiers existants n'est pas forcée par le rôle.
+Elle sera effectuée par le timer selon l'état de logrotate. Pour déclencher
+manuellement une première rotation après validation et vérification de
+l'espace libre :
+
+```bash
+sudo logrotate --debug /etc/logrotate.d/pangolin-traefik /etc/logrotate.d/pangolin-crowdsec-manager
+sudo ionice -c 3 nice -n 19 logrotate --force /etc/logrotate.d/pangolin-traefik /etc/logrotate.d/pangolin-crowdsec-manager
+```
+
+La copie initiale d'un fichier volumineux sollicite le disque et nécessite
+de l'espace pour l'archive. La première archive reste non compressée jusqu'à
+la rotation suivante.
+
+Référence : [rotation des accès Traefik dans la documentation Pangolin](https://docs.pangolin.net/self-host/advanced/traefik-log-rotation).
+
 ## 🛡️ Synchronisation des IP des sites dans CrowdSec
 
 Le rôle installe `/usr/local/sbin/pangolin-crowdsec-allowlist` sur le serveur
