@@ -1,0 +1,51 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "enabledManagers": [
+    "github-actions",
+    "custom.regex"
+  ],
+  "automerge": false,
+  "prConcurrentLimit": 4,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "vars/main.yml",
+        "roles/pangolin_upgrade/defaults/main.yml"
+      ],
+      "matchStrings": [
+        "(?m)^gerbil_version:\\s*['\"](?<currentValue>[^'\"\\r\\n]+)['\"]"
+      ],
+      "depNameTemplate": "fosrl/gerbil",
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "vars/main.yml",
+        "roles/pangolin_upgrade/defaults/main.yml"
+      ],
+      "matchStrings": [
+        "(?m)^pangolin_version:\\s*['\"](?<currentValue>[^'\"\\r\\n]+)['\"]"
+      ],
+      "depNameTemplate": "fosrl/pangolin",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "regex:^ee-(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "vars/main.yml",
+        "roles/pangolin_upgrade/defaults/main.yml"
+      ],
+      "matchStrings": [
+        "(?m)^traefik_version:\\s*['\"](?<currentValue>[^'\"\\r\\n]+)['\"]"
+      ],
+      "depNameTemplate": "traefik",
+      "datasourceTemplate": "docker"
+    }
+  ]
+}
