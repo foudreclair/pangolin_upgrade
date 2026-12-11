@@ -1,4 +1,4 @@
-gerbil_version: "1.6.0"
+gerbil_version: "1.6.1"
 pangolin_version: "ee-1.27.2"
 traefik_version: "v3.8.0"
 badger_version: "v1.8.0"
